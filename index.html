@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwipeMatch</title>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --card: rgba(255,255,255,0.08);
+      --text: #eaf0ff;
+      --muted: rgba(234,240,255,0.7);
+      --border: rgba(255,255,255,0.12);
+      --shadow: 0 14px 40px rgba(0,0,0,0.45);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(108,99,255,0.25), transparent 60%),
+                  radial-gradient(900px 500px at 80% 30%, rgba(0,196,255,0.20), transparent 60%),
+                  radial-gradient(700px 500px at 50% 90%, rgba(255,75,110,0.15), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(108,99,255,0.9), rgba(255,75,110,0.85));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      box-shadow: 0 10px 25px rgba(108,99,255,0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .userbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-weight: 650;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.10); }
+    .btn:active { transform: translateY(1px) scale(0.99); }
+
+    .main {
+      overflow: hidden;
+    }
+
+    .stage {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .cardWrap {
+      position: relative;
+      height: 520px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.03);
+      border: 1px dashed rgba(255,255,255,0.10);
+      overflow: hidden;
+    }
+
+    .card {
+      width: min(420px, 100%);
+      height: 500px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06));
+      border: 1px solid var(--border);
+      box-shadow: 0 22px 60px rgba(0,0,0,0.55);
+      overflow: hidden;
+      position: relative;
+      transform: translateX(var(--dx, 0px)) rotate(var(--rot, 0deg));
+      transition: transform 0.22s ease;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .photo {
+      height: 64%;
+      background:
+        radial-gradient(700px 450px at 30% 25%, rgba(108,99,255,0.65), transparent 55%),
+        radial-gradient(600px 380px at 70% 35%, rgba(0,196,255,0.55), transparent 58%),
+        radial-gradient(500px 380px at 50% 95%, rgba(255,75,110,0.45), transparent 60%),
+        rgba(255,255,255,0.04);
+      position: relative;
+    }
+
+    .badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.25);
+      backdrop-filter: blur(6px);
+    }
+
+    .badge.like { color: #72ffb6; }
+    .badge.nope { color: #ff7b9b; }
+    .badge.hidden { display: none; }
+
+    .info {
+      padding: 16px 16px 12px 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .nameAge {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      justify-content: space-between;
+    }
+
+    .nameAge h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.2px;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .bio {
+      margin: 0;
+      color: rgba(234,240,255,0.85);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: rgba(234,240,255,0.88);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .actionBtn {
+      padding: 12px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .actionBtn:hover { background: rgba(255,255,255,0.10); }
+    .actionBtn:active { transform: translateY(1px) scale(0.99); }
+
+    .pass { color: #ff7b9b; }
+    .like { color: #72ffb6; }
+    .super { color: #9bd7ff; }
+
+    .side {
+      padding: 14px 14px 16px 14px;
+    }
+
+    .side h3 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      color: rgba(234,240,255,0.92);
+      letter-spacing: 0.2px;
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+      max-height: 520px;
+      overflow: auto;
+      padding-right: 6px;
+    }
+
+    .item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item strong {
+      font-size: 13px;
+    }
+
+    .item span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 10px 0;
+    }
+
+    .footerNote {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    /* Login modal */
+    .modalBackdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .modal {
+      width: min(520px, 100%);
+      padding: 18px;
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: rgba(20,25,40,0.88);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .modal h2 { margin: 0 0 6px 0; font-size: 18px; }
+    .modal p { margin: 0 0 14px 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+    .row input {
+      flex: 1;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+    }
+    .row input::placeholder { color: rgba(234,240,255,0.55); }
+    .row button { white-space: nowrap; }
+
+    .modal small {
+      display: block;
+      margin-top: 10px;
+      color: rgba(234,240,255,0.55);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="panel main">
+      <header>
+        <div class="brand">
+          <div class="logo">S</div>
+          <div>
+            <h1>SwipeMatch</h1>
+            <p>Basic swipe + like + navn-login</p>
+          </div>
+        </div>
+        <div class="userbar">
+          <span class="chip" id="userChip">Ikke logget inn</span>
+          <button class="btn" id="loginBtn">Logg inn</button>
+          <button class="btn" id="resetBtn">Reset</button>
+        </div>
+      </header>
+
+      <div class="stage">
+        <div class="hint">
+          Tips: Trykk <b>←</b> for pass, <b>→</b> for like.  
+          Du kan også klikke knappene under kortet.
+        </div>
+
+        <div class="cardWrap">
+          <div class="card" id="card">
+            <div class="photo">
+              <div class="badge like hidden" id="badgeLike">LIKE</div>
+              <div class="badge nope hidden" id="badgeNope">PASS</div>
+            </div>
+
+            <div class="info">
+              <div class="nameAge">
+                <h2 id="pName">–</h2>
+                <div class="small" id="pMeta">–</div>
+              </div>
+
+              <p class="bio" id="pBio">–</p>
+
+              <div class="tags" id="pTags"></div>
+
+              <div class="actions">
+                <button class="actionBtn pass" id="passBtn">← Pass</button>
+                <button class="actionBtn super" id="superBtn">★ Super</button>
+                <button class="actionBtn like" id="likeBtn">→ Like</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footerNote">
+          Dette er en demo uten ekte backend. Alt lagres lokalt i nettleseren din.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel side">
+      <h3>Likes / Matches</h3>
+      <div class="list" id="likesList"></div>
+      <div class="footerNote">
+        * “Super” fungerer bare som en ekstra “like” her.
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN MODAL -->
+  <div class="modalBackdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Logg inn</h2>
+      <p>Skriv inn navnet ditt (kun navn). Ingen passord – dette er bare en demo.</p>
+      <div class="row">
+        <input id="nameInput" placeholder="F.eks. Kjetil" maxlength="20" />
+        <button class="btn" id="saveNameBtn">Lagre</button>
+      </div>
+      <small>
+        Dette lagres bare i nettleseren din (localStorage).
+      </small>
+    </div>
+  </div>
+
+  <script>
+    // --------- DEMO DATA ----------
+    // Du kan endre disse profilene til hva du vil.
+    const PROFILES = [
+      { id: "p1", name: "Emma", age: 16, city: "Oslo", bio: "Liker musikk, kveldsturer og chill vibes.", tags: ["Musikk", "Kaffe", "Tur"] },
+      { id: "p2", name: "Noah", age: 17, city: "Trondheim", bio: "Gaming + trening + god mat = perfekt uke.", tags: ["Gaming", "Gym", "Mat"] },
+      { id: "p3", name: "Sara", age: 16, city: "Bergen", bio: "Filmer, humor og late søndager.", tags: ["Film", "Humor", "Netflix"] },
+      { id: "p4", name: "Jonas", age: 17, city: "Stavanger", bio: "Liker fotball og å prøve nye ting.", tags: ["Sport", "Reise", "Ny mat"] },
+      { id: "p5", name: "Mina", age: 16, city: "Lillehammer", bio: "Skal bli skikkelig god på foto og redigering.", tags: ["Foto", "Design", "Kreativ"] }
+    ];
+
+    // --------- STORAGE KEYS ----------
+    const KEY_USER = "swipematch_user";
+    const KEY_INDEX = "swipematch_index";
+    const KEY_LIKES = "swipematch_likes"; // array of profile ids
+
+    // --------- ELEMENTS ----------
+    const userChip = document.getElementById("userChip");
+    const loginBtn = document.getElementById("loginBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const card = document.getElementById("card");
+    const badgeLike = document.getElementById("badgeLike");
+    const badgeNope = document.getElementById("badgeNope");
+
+    const pName = document.getElementById("pName");
+    const pMeta = document.getElementById("pMeta");
+    const pBio = document.getElementById("pBio");
+    const pTags = document.getElementById("pTags");
+
+    const passBtn = document.getElementById("passBtn");
+    const likeBtn = document.getElementById("likeBtn");
+    const superBtn = document.getElementById("superBtn");
+
+    const likesList = document.getElementById("likesList");
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const nameInput = document.getElementById("nameInput");
+    const saveNameBtn = document.getElementById("saveNameBtn");
+
+    // --------- STATE ----------
+    let index = Number(localStorage.getItem(KEY_INDEX) ?? 0);
+    let likes = JSON.parse(localStorage.getItem(KEY_LIKES) ?? "[]");
+    let user = localStorage.getItem(KEY_USER) ?? "";
+
+    function save() {
+      localStorage.setItem(KEY_INDEX, String(index));
+      localStorage.setItem(KEY_LIKES, JSON.stringify(likes));
+      localStorage.setItem(KEY_USER, user);
+    }
+
+    function currentProfile() {
+      return PROFILES[index] ?? null;
+    }
+
+    function renderUser() {
+      userChip.textContent = user ? `Logget inn: ${user}` : "Ikke logget inn";
+      loginBtn.textContent = user ? "Bytt navn" : "Logg inn";
+    }
+
+    function renderProfile() {
+      const prof = currentProfile();
+      badgeLike.classList.add("hidden");
+      badgeNope.classList.add("hidden");
+      card.style.setProperty("--dx", "0px");
+      card.style.setProperty("--rot", "0deg");
+
+      if (!prof) {
+        pName.textContent = "Ingen flere profiler";
+        pMeta.textContent = "🎉";
+        pBio.textContent = "Du har swipet gjennom alle demo-profilene. Trykk Reset om du vil starte på nytt.";
+        pTags.innerHTML = "";
+        passBtn.disabled = true;
+        likeBtn.disabled = true;
+        superBtn.disabled = true;
+        return;
+      }
+
+      passBtn.disabled = false;
+      likeBtn.disabled = false;
+      superBtn.disabled = false;
+
+      pName.textContent = `${prof.name}, ${prof.age}`;
+      pMeta.textContent = `📍 ${prof.city}`;
+      pBio.textContent = prof.bio;
+
+      pTags.innerHTML = "";
+      prof.tags.forEach(t => {
+        const span = document.createElement("span");
+        span.className = "tag";
+        span.textContent = t;
+        pTags.appendChild(span);
+      });
+    }
+
+    function renderLikes() {
+      likesList.innerHTML = "";
+
+      if (!likes.length) {
+        const div = document.createElement("div");
+        div.className = "empty";
+        div.textContent = "Ingen likes enda. Swipe til høyre for å like!";
+        likesList.appendChild(div);
+        return;
+      }
+
+      likes
+        .map(id => PROFILES.find(p => p.id === id))
+        .filter(Boolean)
+        .forEach(p => {
+          const row = document.createElement("div");
+          row.className = "item";
+          row.innerHTML = `
+            <div>
+              <strong>${p.name}</strong><br/>
+              <span>${p.city}</span>
+            </div>
+            <div><span>❤️</span></div>
+          `;
+          likesList.appendChild(row);
+        });
+    }
+
+    function nextProfile() {
+      index += 1;
+      save();
+      renderProfile();
+      renderLikes();
+    }
+
+    function animateSwipe(direction) {
+      // direction: "like" or "pass"
+      const dx = direction === "like" ? 140 : -140;
+      const rot = direction === "like" ? 8 : -8;
+      card.style.setProperty("--dx", dx + "px");
+      card.style.setProperty("--rot", rot + "deg");
+
+      if (direction === "like") {
+        badgeLike.classList.remove("hidden");
+        badgeNope.classList.add("hidden");
+      } else {
+        badgeNope.classList.remove("hidden");
+        badgeLike.classList.add("hidden");
+      }
+    }
+
+    function doPass() {
+      const prof = currentProfile();
+      if (!prof) return;
+      animateSwipe("pass");
+      setTimeout(nextProfile, 220);
+    }
+
+    function doLike() {
+      const prof = currentProfile();
+      if (!prof) return;
+
+      if (!likes.includes(prof.id)) likes.unshift(prof.id);
+      save();
+
+      animateSwipe("like");
+      setTimeout(nextProfile, 220);
+    }
+
+    // --------- LOGIN ----------
+    function openLogin() {
+      modalBackdrop.style.display = "grid";
+      nameInput.value = user || "";
+      setTimeout(() => nameInput.focus(), 0);
+    }
+
+    function closeLogin() {
+      modalBackdrop.style.display = "none";
+    }
+
+    function saveName() {
+      const v = nameInput.value.trim();
+      if (v.length < 2) {
+        alert("Skriv et navn på minst 2 bokstaver 🙂");
+        return;
+      }
+      user = v;
+      save();
+      renderUser();
+      closeLogin();
+    }
+
+    // --------- EVENTS ----------
+    loginBtn.addEventListener("click", openLogin);
+    saveNameBtn.addEventListener("click", saveName);
+
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeLogin();
+    });
+
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") saveName();
+      if (e.key === "Escape") closeLogin();
+    });
+
+    passBtn.addEventListener("click", doPass);
+    likeBtn.addEventListener("click", doLike);
+    superBtn.addEventListener("click", doLike);
+
+    document.addEventListener("keydown", (e) => {
+      if (modalBackdrop.style.display === "grid") return;
+      if (e.key === "ArrowLeft") doPass();
+      if (e.key === "ArrowRight") doLike();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!confirm("Vil du resette demoen? (fjerner likes + starter på nytt)")) return;
+      index = 0;
+      likes = [];
+      save();
+      renderProfile();
+      renderLikes();
+    });
+
+    // --------- INIT ----------
+    renderUser();
+    renderProfile();
+    renderLikes();
+
+    // Auto-open login first time
+    if (!user) openLogin();
+  </script>
+</body>
+</html>
